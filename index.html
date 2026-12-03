@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#171c2b">
+<title>Anxiety RPG</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#111522;--panel:#1d2538;--text:#f3f0df;
+  --muted:#b3bed2;--border:#65718b;--accent:#94d6b1;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:ui-monospace,"Courier New",monospace;line-height:1.6
+}
+main{width:calc(100% - 28px);max-width:720px;margin:24px auto 48px}
+h1{margin:0;font-size:32px}
+h2{margin:0 0 12px;font-size:21px}
+h3{margin:12px 0;font-size:17px}
+p{margin:8px 0}
+small,.subtle{color:var(--muted)}
+.eyebrow{color:var(--accent);font-size:12px;letter-spacing:2px}
+.panel{
+  background:var(--panel);border:3px solid var(--border);
+  padding:20px;margin:22px 0;box-shadow:5px 5px #080b12
+}
+.character{display:flex;align-items:center}
+.character-info{margin-left:18px;flex:1}
+canvas{
+  width:112px;height:112px;flex-shrink:0;
+  image-rendering:pixelated;background:#131b2c;
+  border:2px solid var(--border)
+}
+#stateName{font-size:25px}
+#scoreValue{font-size:46px;color:var(--accent);font-weight:bold}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--accent)}
+.endpoints{display:flex;justify-content:space-between}
+button.endpoint{
+  width:47%;background:transparent;border:1px dashed transparent;
+  text-align:left;padding:8px 4px
+}
+button.endpoint:last-child{text-align:right}
+button.endpoint:hover,button.endpoint:focus{border-color:var(--border)}
+.endpoint strong,.endpoint span{display:block}
+.endpoint span{font-size:13px;color:var(--muted);word-break:break-word}
+button{
+  min-height:44px;padding:9px 12px;border:2px solid var(--border);
+  background:#303c55;color:var(--text);font:inherit;cursor:pointer
+}
+button.primary{background:var(--accent);color:#15261d;font-weight:bold}
+button.danger{color:#ffaaa2}
+button:disabled{opacity:.5;cursor:not-allowed}
+.actions{display:flex;flex-wrap:wrap;margin-top:12px;gap:8px}
+label{display:block;margin:12px 0 6px}
+textarea,input[type=text],input[type=number],select{
+  width:100%;padding:10px;background:#111827;color:var(--text);
+  border:2px solid var(--border);font:inherit;font-size:16px
+}
+textarea{min-height:110px;resize:vertical}
+input[type=file]{width:100%;margin:12px 0}
+input[type=checkbox]{width:20px;height:20px;vertical-align:middle;margin-right:8px}
+.check-label{padding:8px 0}
+.editor{padding:16px;margin-top:16px;border:2px solid var(--accent);background:#111827}
+.record{padding:16px 0;border-top:2px dashed var(--border)}
+.record p{white-space:pre-wrap;word-break:break-word}
+time{display:block;font-size:13px;color:var(--muted)}
+.badge{display:inline-block;padding:2px 8px;background:#111827;border:1px solid var(--border)}
+.event-badge{color:#f5d57b;border-color:#f5d57b}
+.notice{
+  padding:12px;background:#172b27;border-left:4px solid var(--accent);
+  word-break:break-word
+}
+.notice.error{background:#392426;border-color:#ffaaa2}
+.history-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.rating-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px}
+.rating-row input{width:85px}
+#storageStatus{font-size:13px}
+#csvText{min-height:220px}
+#importSummary{white-space:pre-wrap;word-break:break-word}
+details{margin-top:16px}
+summary{cursor:pointer;padding:8px 0}
+.moment-panel>summary{list-style:none;display:block}
+.moment-panel>summary::-webkit-details-marker{display:none}
+.moment-panel>summary .eyebrow,.moment-panel>summary .moment-title{display:block}
+.moment-panel>summary .moment-title{font-size:21px;font-weight:bold;margin-top:4px}
+.moment-body{margin-top:8px}
+.save-btn{width:100%;font-size:17px;padding:14px}
+.more-menu{margin-top:10px}
+.history-panel>summary{list-style:none;display:block}
+.history-panel>summary::-webkit-details-marker{display:none}
+.history-panel>summary .eyebrow,.history-panel>summary .moment-title{display:block}
+.history-panel>summary .moment-title{font-size:21px;font-weight:bold;margin-top:4px}
+.save-area{margin:22px 0}
+.save-area small{display:block;margin-top:8px}
+:focus-visible{outline:2px solid #f5d57b;outline-offset:3px}
+footer{text-align:center;font-size:12px;color:var(--muted)}
+[hidden]{display:none!important}
+.modal-overlay{
+  position:fixed;top:0;right:0;bottom:0;left:0;z-index:1000;background:rgba(0,0,0,.75);
+  display:flex;align-items:center;justify-content:center;padding:14px
+}
+.modal{
+  width:100%;max-width:780px;max-height:88vh;max-height:88dvh;
+  display:flex;flex-direction:column;background:var(--panel);
+  border:3px solid var(--border);box-shadow:6px 6px #080b12
+}
+.modal-header{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:12px;padding:16px;border-bottom:2px solid var(--border);
+  flex-shrink:0
+}
+.modal-header h2{margin:4px 0 0}
+.modal-body{
+  padding:16px;overflow-y:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch
+}
+.modal-message{margin:12px 0}
+.stats{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0
+}
+.stat{background:#111827;border:1px solid var(--border);padding:10px}
+.stat span{display:block;color:var(--muted);font-size:12px}
+.stat strong{font-size:22px}
+#trendChart{
+  display:block;width:100%;height:auto;background:#111827;
+  border:1px solid var(--border);margin:12px 0
+}
+.record-link{display:block;width:100%;text-align:left;margin:8px 0}
+.detail-text{white-space:pre-wrap;word-break:break-word}
+@media(max-width:540px){
+  .history-grid{grid-template-columns:1fr}
+  .stats{grid-template-columns:1fr 1fr}
+}
+@media(max-width:380px){
+  .panel{padding:14px}canvas{width:88px;height:88px}
+  .character-info{margin-left:12px}
+  .modal-header,.modal-body{padding:12px}
+}
+</style>
+</head>
+<body>
+<main id="app">
+<header>
+  <div class="eyebrow">YOUR PERSONAL STATUS</div>
+  <h1>Anxiety RPG</h1>
+  <p class="subtle">先看見此刻的自己，再慢慢往前。</p>
+  <p id="storageStatus" role="status">
+    正在準備你的狀態面板……（若一直停在這裡，表示 JavaScript 沒有執行，請用 Safari 直接開啟）
+  </p>
+</header>
+<noscript>
+  <p class="notice error">這個小工具需要 JavaScript 才能運作。請用 Safari 直接開啟此檔案（不要用檔案或郵件預覽），並確認 Safari 的 JavaScript 已開啟。</p>
+</noscript>
+<div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+
+<section class="panel">
+  <div class="eyebrow">TODAY'S CHARACTER</div>
+  <h2>現在的你</h2>
+  <div class="character">
+    <canvas id="hero" width="16" height="16" role="img" aria-label="角色"></canvas>
+    <div class="character-info">
+      <strong id="stateName">平靜</strong>
+      <p id="stateMessage">今天也慢慢來就好。</p>
+      <small>外觀只反映目前分數，不代表好壞或能力。</small>
+    </div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="eyebrow">ANXIETY METER</div>
+  <h2>此刻的焦慮程度</h2>
+  <output id="scoreValue" for="anxiety">25</output>
+  <span class="subtle"> / 100</span>
+  <input id="anxiety" type="range" min="0" max="100" value="25"
+         aria-label="此刻的焦慮程度">
+  <div class="endpoints">
+    <button id="editMin" class="endpoint" type="button"
+            aria-controls="anchorEditor" aria-expanded="false">
+      <strong>非常平靜</strong><span id="minDisplay"></span>
+    </button>
+    <button id="editMax" class="endpoint" type="button"
+            aria-controls="anchorEditor" aria-expanded="false">
+      <strong>非常焦慮</strong><span id="maxDisplay"></span>
+    </button>
+  </div>
+  <small>點擊兩端文字可編輯。這是主觀量尺，沒有標準答案。</small>
+  <div class="actions">
+    <button id="openRating" type="button" aria-haspopup="dialog">
+      查看 Min／Max 歷史評分
+    </button>
+    <button id="openReview" class="primary" type="button" aria-haspopup="dialog">
+      趨勢與重大事件回顧
+    </button>
+  </div>
+  <section id="anchorEditor" class="editor" hidden>
+    <h3 id="anchorEditorTitle">編輯你的參考情境</h3>
+    <label for="anchorInput">參考情境</label>
+    <input id="anchorInput" type="text" maxlength="200">
+    <div class="actions">
+      <button id="saveAnchor" class="primary" type="button">儲存修改</button>
+      <button id="cancelAnchor" type="button">取消</button>
+    </div>
+    <small>修改後會更新你的參考情境。想了解更多，可以到「查看 Min／Max 歷史評分」。</small>
+  </section>
+</section>
+
+<details id="momentPanel" class="panel moment-panel">
+  <summary>
+    <span class="eyebrow">SAVE THIS MOMENT（選填）</span>
+    <span class="moment-title">記下此刻</span>
+    <small>Note 與重大事件都不是必填，需要時再展開。</small>
+  </summary>
+  <div class="moment-body">
+    <details>
+      <summary>需要一點引導？展開 Note 提示模板</summary>
+      <label for="template">Note 提示</label>
+      <select id="template">
+        <option value="">選擇提示模板</option>
+        <option value="observe">觀察此刻</option>
+        <option value="thought">整理事件與想法</option>
+        <option value="step">一個小步驟</option>
+      </select>
+      <div class="actions">
+        <button id="applyTemplate" type="button">加入 Note 模板</button>
+      </div>
+    </details>
+
+    <label for="note">Note（選填）</label>
+    <textarea id="note" maxlength="10000"></textarea>
+
+    <label class="check-label">
+      <input id="majorEvent" type="checkbox">標記為重大事件
+    </label>
+    <div id="eventTitleBox" hidden>
+      <label for="eventTitle">事件名稱（必填，最多 200 字）</label>
+      <input id="eventTitle" type="text" maxlength="200"
+             placeholder="例如：第一次面試、完成報告、重要轉折">
+    </div>
+    <p class="subtle">
+      <small>
+        重大事件由你決定，平靜或值得記住的經驗也可以標記。
+        Note 提示不是心理評估或診斷。
+      </small>
+    </p>
+  </div>
+</details>
+
+<div class="save-area">
+  <button id="saveRecord" class="primary save-btn" type="button">儲存這次紀錄</button>
+  <small>只想記下分數也可以，直接儲存即可。儲存後會保留焦慮分數，並清空 Note 與事件標記。</small>
+</div>
+
+<details id="historyPanel" class="panel history-panel">
+  <summary>
+    <span class="eyebrow">YOUR JOURNEY</span>
+    <span class="moment-title">歷史情緒紀錄</span>
+    <small>點擊展開，查看過去的紀錄或匯出 CSV。</small>
+  </summary>
+  <div class="moment-body">
+  <p id="recordCount" class="subtle"></p>
+  <div class="actions">
+    <button id="exportCSV" type="button">匯出 CSV</button>
+    <button id="openImport" type="button">匯入 CSV</button>
+  </div>
+  <p class="subtle">
+    這份 CSV 幫你把分數、Note 和重大事件存成一個檔案，方便備份或用試算表打開。
+    重新匯入時會自動還原，不會弄亂現有紀錄，也不會改變你目前的參考情境。
+  </p>
+  <details>
+    <summary>技術說明</summary>
+    <small>
+      CSV 不含版本評分、設定、草稿與修改歷史；上限 5 MB、20,000 筆。
+      文字欄位前面加了單引號，是為了避免試算表把內容誤判成公式，匯入時會自動移除。
+    </small>
+  </details>
+  <section id="csvPanel" class="editor" hidden>
+    <h3>CSV 匯出內容</h3>
+    <p class="subtle">若下載失敗，可複製後另存為 UTF-8 的 .csv 檔。</p>
+    <label for="csvText">完整 CSV</label>
+    <textarea id="csvText" readonly spellcheck="false"></textarea>
+    <div class="actions">
+      <button id="selectCSV" type="button">全選 CSV</button>
+      <button id="closeCSV" type="button">隱藏</button>
+    </div>
+    <small>匯入時會自動還原，不需要手動處理。</small>
+  </section>
+  <section id="importPanel" class="editor" hidden>
+    <h3>匯入 CSV</h3>
+    <label for="importFile">選擇本 App 新版或舊版 CSV</label>
+    <input id="importFile" type="file" accept=".csv,text/csv">
+    <small>上限 5 MB、20,000 筆。請先匯出現有紀錄。</small>
+    <p id="importSummary" role="status">尚未選擇檔案。</p>
+    <div class="actions">
+      <button id="confirmImport" class="primary" type="button" disabled>
+        確認匯入
+      </button>
+      <button id="cancelImport" type="button">取消</button>
+    </div>
+  </section>
+  <div id="history"></div>
+  </div>
+</details>
+<footer>
+  ANXIETY RPG · A SMALL STEP IS STILL A STEP<br>
+  本機資料不等於永久備份。此頁不會主動上傳任何紀錄內容。
+</footer>
+</main>
+
+<!-- Min / Max 歷史評分 -->
+<div id="ratingOverlay" class="modal-overlay" hidden>
+  <section class="modal" role="dialog" aria-modal="true"
+           aria-labelledby="ratingTitle" tabindex="-1">
+    <header class="modal-header">
+      <div>
+        <div class="eyebrow">ANCHOR HISTORY</div>
+        <h2 id="ratingTitle">Min／Max 歷史評分</h2>
+      </div>
+      <button id="closeRating" type="button">關閉</button>
+    </header>
+    <div class="modal-body">
+      <p class="subtle">
+        最新 Min 為 0，最新 Max 為 100。
+        舊 Min 每次更新加 1，舊 Max 每次更新減 1。
+        手動評分不再自動調整。
+      </p>
+      <small>
+        恢復自動會依版本距離計算。此評分不會改寫焦慮紀錄，
+        也不是心理評估。請按儲存評分，關閉不會提交未儲存的輸入。
+      </small>
+      <div id="ratingMessage" class="notice modal-message"
+           role="status" aria-live="polite" hidden></div>
+      <div class="history-grid">
+        <div><h3>Min：非常平靜</h3><div id="minHistory"></div></div>
+        <div><h3>Max：非常焦慮</h3><div id="maxHistory"></div></div>
+      </div>
+      <h3>文字修改紀錄</h3>
+      <div id="anchorHistory"></div>
+    </div>
+  </section>
+</div>
+
+<!-- 趨勢與重大事件 -->
+<div id="reviewOverlay" class="modal-overlay" hidden>
+  <section class="modal" role="dialog" aria-modal="true"
+           aria-labelledby="reviewTitle" tabindex="-1">
+    <header class="modal-header">
+      <div>
+        <div class="eyebrow">YOUR OVERVIEW</div>
+        <h2 id="reviewTitle">趨勢與重大事件回顧</h2>
+      </div>
+      <button id="closeReview" type="button">關閉</button>
+    </header>
+    <div class="modal-body">
+      <label for="reviewRange">時間範圍</label>
+      <select id="reviewRange">
+        <option value="7">最近 7 天</option>
+        <option value="30" selected>最近 30 天</option>
+        <option value="all">全部紀錄</option>
+      </select>
+      <p id="rangeDescription" class="subtle"></p>
+      <div class="stats">
+        <div class="stat"><span>紀錄筆數</span><strong id="statCount">0</strong></div>
+        <div class="stat"><span>每筆平均</span><strong id="statMean">—</strong></div>
+        <div class="stat"><span>最高分數</span><strong id="statMax">—</strong></div>
+        <div class="stat"><span>最低分數</span><strong id="statMin">—</strong></div>
+      </div>
+      <svg id="trendChart" viewBox="0 0 640 260"
+           role="img" aria-label="焦慮趨勢圖"></svg>
+      <p class="subtle">
+        綠色圓點：一般紀錄；黃色圓點：重大事件。
+        點圖上的圓點，或下方紀錄按鈕可查看內容。
+      </p>
+      <small>
+        只呈現實際紀錄，缺少紀錄的日子不算 0 分。
+        連線只連接紀錄，不代表中間時段的實際情緒。
+        時間依此裝置的時區顯示。
+      </small>
+      <div id="reviewMessage" class="notice modal-message"
+           role="status" aria-live="polite" hidden></div>
+
+      <section id="reviewDetail" class="editor" hidden>
+        <h3>當時的紀錄</h3>
+        <div id="reviewDetailContent"></div>
+        <div class="actions">
+          <button id="closeDetail" type="button">收起內容</button>
+        </div>
+      </section>
+
+      <h3>重大事件清單（目前範圍）</h3>
+      <div id="majorList"></div>
+
+      <h3>範圍內所有紀錄</h3>
+      <div id="reviewRecordList"></div>
+
+      
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+var KEY="anxiety-rpg-v1";
+var V1="anxiety-rpg-csv-v1";
+var V2="anxiety-rpg-csv-v2";
+var H1=["csv_version","id","date","score","diary","note","min","max"];
+var H2=H1.concat(["major_event","event_title"]);
+var V3="anxiety-rpg-csv-v3";
+var H3=["csv_version","id","date","score","note","min","max","major_event","event_title"];
+var state,blocked=false,timer,noticeTimer;
+var editing=null,anchorReturn=null,pending=null,readToken=0;
+var activeOverlay=null,modalReturn=null,oldOverflow="";
+var templates={
+  observe:"此刻的身體感受：\n目前的情緒：\n我現在需要：",
+  thought:"發生的事件：\n腦中出現的想法：\n我確定知道的事實：\n其他可能的解釋：",
+  step:"現在能做的一件小事：\n可以向誰尋求支持：\n想對自己說的話："
+};
+
+function $(id){return document.getElementById(id)}
+function uid(){return Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)}
+function msg(e){return e&&e.message?e.message:String(e)}
+function clear(el){while(el.firstChild)el.removeChild(el.firstChild)}
+function add(parent,tag,text,cls){
+  var el=document.createElement(tag);
+  el.textContent=text;
+  if(cls)el.className=cls;
+  parent.appendChild(el);
+  return el;
+}
+function button(parent,text,fn,cls){
+  var el=add(parent,"button",text,cls);
+  el.type="button";
+  el.addEventListener("click",fn);
+  return el;
+}
+function notify(text,error){
+  clearTimeout(noticeTimer);
+  $("notice").textContent=text;
+  $("notice").className=error?"notice error":"notice";
+  $("notice").hidden=false;
+  var target=activeOverlay==="ratingOverlay"?"ratingMessage":
+    activeOverlay==="reviewOverlay"?"reviewMessage":null;
+  if(target){
+    $(target).textContent=text;
+    $(target).className=error?"notice error modal-message":"notice modal-message";
+    $(target).hidden=false;
+  }
+  if(!error)noticeTimer=setTimeout(function(){$("notice").hidden=true},7000);
+}
+function scoreOK(n){
+  return typeof n==="number"&&isFinite(n)&&Math.floor(n)===n&&n>=0&&n<=100;
+}
+function dateOK(d){return typeof d==="string"&&isFinite(Date.parse(d))}
+function anchorsOK(a){return a&&typeof a.min==="string"&&typeof a.max==="string"}
+function formatDate(d){return d?new Date(d).toLocaleString("zh-TW"):"建立時間未記錄"}
+function fresh(){
+  return {
+    version:1,score:25,
+    anchors:{min:"明天放颱風假",max:"考試忘了帶學生證"},
+    draft:{note:"",majorEvent:false,eventTitle:""},
+    records:[],anchorChanges:[]
+  };
+}
+function validate(s){
+  if(!s||s.version!==1||!scoreOK(s.score)||!anchorsOK(s.anchors)||
+     !s.draft||typeof s.draft.note!=="string"||
+     !Array.isArray(s.records)||!Array.isArray(s.anchorChanges))
+    throw Error("本機資料格式不符");
+
+  s.records.forEach(function(r){
+    if(!r||typeof r.id!=="string"||!dateOK(r.date)||!scoreOK(r.score)||
+       typeof r.note!=="string"||!anchorsOK(r.anchors))
+      throw Error("情緒紀錄格式不符");
+
+    if(typeof r.majorEvent==="undefined")r.majorEvent=false;
+    if(typeof r.eventTitle==="undefined")r.eventTitle="";
+    if(typeof r.majorEvent!=="boolean"||typeof r.eventTitle!=="string"||
+       r.eventTitle.length>200||(r.majorEvent&&!r.eventTitle.trim()))
+      throw Error("重大事件資料格式不符");
+    if(!r.majorEvent)r.eventTitle="";
+  });
+
+  s.anchorChanges.forEach(function(c){
+    if(!c||typeof c.id!=="string"||!dateOK(c.date)||
+       (c.field!=="min"&&c.field!=="max")||
+       typeof c.before!=="string"||typeof c.after!=="string")
+      throw Error("修改紀錄格式不符");
+  });
+
+  if(typeof s.draft.majorEvent==="undefined")s.draft.majorEvent=false;
+  if(typeof s.draft.eventTitle==="undefined")s.draft.eventTitle="";
+  if(typeof s.draft.majorEvent!=="boolean"||typeof s.draft.eventTitle!=="string")
+    throw Error("草稿格式不符");
+  return s;
+}
+function baseScore(field,distance){
+  return field==="min"?Math.min(100,distance):Math.max(0,100-distance);
+}
+function migrate(s){
+  if(!s.anchorVersions){
+    s.anchorVersions={min:[],max:[]};
+    ["min","max"].forEach(function(field){
+      var changes=s.anchorChanges.filter(function(c){return c.field===field}).reverse();
+      var list=s.anchorVersions[field];
+      list.push({
+        id:uid(),date:null,
+        text:changes.length?changes[0].before:s.anchors[field],
+        score:field==="min"?0:100,manual:false
+      });
+      changes.forEach(function(c){
+        if(list[list.length-1].text!==c.before)
+          list.push({id:uid(),date:null,text:c.before,score:0,manual:false});
+        list.push({id:uid(),date:c.date,text:c.after,score:0,manual:false});
+      });
+      if(list[list.length-1].text!==s.anchors[field])
+        list.push({id:uid(),date:null,text:s.anchors[field],score:0,manual:false});
+      list.forEach(function(v,i){v.score=baseScore(field,list.length-1-i)});
+    });
+  }
+  ["min","max"].forEach(function(field){
+    var list=s.anchorVersions[field],ids=Object.create(null);
+    if(!Array.isArray(list)||!list.length)throw Error("參考事件版本格式不符");
+    list.forEach(function(v){
+      if(!v||typeof v.id!=="string"||!v.id||ids[v.id]||
+         typeof v.text!=="string"||(v.date!==null&&!dateOK(v.date))||
+         !scoreOK(v.score)||typeof v.manual!=="boolean")
+        throw Error("參考事件評分格式不符");
+      ids[v.id]=true;
+    });
+    var last=list[list.length-1];
+    if(last.text!==s.anchors[field]||last.manual||
+       last.score!==(field==="min"?0:100))
+      throw Error("最新參考事件資料不一致");
+  });
+  return s;
+}
+function load(){
+  try{
+    var raw=window.localStorage.getItem(KEY);
+    return migrate(validate(raw?JSON.parse(raw):fresh()));
+  }catch(e){
+    blocked=true;
+    console.warn(e);notify("這台裝置暫時讀不到舊資料，本次先在頁面中暫存，舊內容不會被覆寫。",true);
+    return migrate(validate(fresh()));
+  }
+}
+function persist(){
+  clearTimeout(timer);
+  if(blocked){
+    $("storageStatus").textContent="⚠ 暫存模式，資料未存入本機。";
+    notify("這台裝置暫時無法保存，資料只留在這個頁面。離開前請先匯出 CSV 備份。",true);
+    return false;
+  }
+  try{
+    var text=JSON.stringify(state);
+    window.localStorage.setItem(KEY,text);
+    if(window.localStorage.getItem(KEY)!==text)throw Error("寫入後無法讀回");
+    $("storageStatus").textContent="✓ 已自動保存在這台裝置。";
+    return true;
+  }catch(e){
+    $("storageStatus").textContent="⚠ 這次還沒保存成功，先別關閉頁面。";
+    console.warn(e);notify("這次沒有保存成功，內容還在畫面上，可以再試一次。",true);
+    return false;
+  }
+}
+function schedule(){clearTimeout(timer);timer=setTimeout(persist,350)}
+function status(n){
+  if(n<=20)return ["很平靜","留意這一刻讓你安定的事。","#94d6b1",0];
+  if(n<=40)return ["平靜","今天也慢慢來就好。","#9ccfe5",1];
+  if(n<=60)return ["有些緊繃","先看見感受，不急著改變。","#efd080",2];
+  if(n<=80)return ["焦慮偏高","如果可以，先給自己一點空間。","#eeae81",3];
+  return ["非常焦慮","先照顧當下，也可以找信任的人陪伴。","#f09d9d",4];
+}
+function draw(s){
+  try{
+    var c=$("hero"),x=c.getContext("2d");if(!x)return;
+    x.clearRect(0,0,16,16);
+    function b(a,d,w,h,col){x.fillStyle=col;x.fillRect(a,d,w,h)}
+    b(3,14,10,1,"#0b1020");b(5,2,6,2,"#645272");
+    b(4,4,8,5,"#f1c6a1");b(4,4,1,2,"#645272");b(11,4,1,2,"#645272");
+    b(6,5,1,1,"#222338");b(9,5,1,1,"#222338");
+    if(s[3]<=1){
+      b(6,7,1,1,"#89535b");b(7,8,2,1,"#89535b");b(9,7,1,1,"#89535b");
+    }else b(7,7,2,s[3]===4?2:1,"#89535b");
+    b(5,9,6,4,s[2]);b(3,10,2,2,"#f1c6a1");b(11,10,2,2,"#f1c6a1");
+    b(5,13,2,2,"#8d99ba");b(9,13,2,2,"#8d99ba");
+    if(s[3]>=3){b(13,3,1,2,"#90d8f6");b(12,5,2,1,"#90d8f6")}
+    c.setAttribute("aria-label","像素角色："+s[0]);
+  }catch(e){}
+}
+function meter(){
+  var s=status(state.score);
+  $("scoreValue").textContent=state.score;$("anxiety").value=state.score;
+  $("anxiety").setAttribute("aria-valuetext",state.score+" 分，"+s[0]);
+  $("stateName").textContent=s[0];$("stateMessage").textContent=s[1];
+  document.documentElement.style.setProperty("--accent",s[2]);draw(s);
+}
+function anchorDisplay(){
+  $("minDisplay").textContent=state.anchors.min||"尚未設定，點擊編輯";
+  $("maxDisplay").textContent=state.anchors.max||"尚未設定，點擊編輯";
+}
+function openAnchor(field){
+  editing=field;anchorReturn=field==="min"?$("editMin"):$("editMax");
+  $("anchorEditorTitle").textContent=field==="min"?"編輯 Min：非常平靜":"編輯 Max：非常焦慮";
+  $("anchorInput").value=state.anchors[field];$("anchorEditor").hidden=false;
+  $("editMin").setAttribute("aria-expanded",field==="min"?"true":"false");
+  $("editMax").setAttribute("aria-expanded",field==="max"?"true":"false");
+  $("anchorInput").focus();
+}
+function closeAnchor(){
+  editing=null;$("anchorEditor").hidden=true;$("anchorInput").value="";
+  $("editMin").setAttribute("aria-expanded","false");
+  $("editMax").setAttribute("aria-expanded","false");
+  if(anchorReturn)anchorReturn.focus();
+}
+function saveAnchor(){
+  if(!editing)return;
+  var field=editing,before=state.anchors[field],after=$("anchorInput").value.trim();
+  if(before===after){closeAnchor();notify("文字沒有變更。");return}
+  var date=new Date().toISOString(),list=state.anchorVersions[field];
+  list.forEach(function(v){
+    if(!v.manual)v.score=Math.max(0,Math.min(100,v.score+(field==="min"?1:-1)));
+  });
+  list.push({id:uid(),date:date,text:after,score:field==="min"?0:100,manual:false});
+  state.anchors[field]=after;
+  state.anchorChanges.unshift({id:uid(),date:date,field:field,before:before,after:after});
+  anchorDisplay();renderChanges();
+  var ok=persist();closeAnchor();
+  if(ok)notify("已更新你的參考情境。");
+}
+
+/* 共用彈出視窗與焦點控制 */
+var lockY=0,oldBodyStyle="";
+function openModal(id){
+  if(activeOverlay)return;
+  modalReturn=document.activeElement;activeOverlay=id;
+  $(id).hidden=false;
+  $(id).querySelector(".modal-header button").focus();
+  $("app").setAttribute("aria-hidden","true");
+  if("inert" in $("app"))$("app").inert=true;
+  lockY=window.pageYOffset||0;oldBodyStyle=document.body.getAttribute("style")||"";
+  document.body.style.position="fixed";document.body.style.top=(-lockY)+"px";
+  document.body.style.left="0";document.body.style.right="0";document.body.style.overflow="hidden";
+  $(id).querySelector(".modal-body").scrollTop=0;
+}
+function closeModal(){
+  if(!activeOverlay)return;
+  $(activeOverlay).hidden=true;activeOverlay=null;
+  $("app").removeAttribute("aria-hidden");
+  if("inert" in $("app"))$("app").inert=false;
+  document.body.setAttribute("style",oldBodyStyle);window.scrollTo(0,lockY);
+  if(modalReturn&&document.documentElement.contains(modalReturn))modalReturn.focus();
+}
+function focusables(){
+  return Array.prototype.slice.call($(activeOverlay).querySelectorAll(
+    'button:not([disabled]),input:not([disabled]),select:not([disabled]),'+
+    'textarea:not([disabled]),summary,a[href],[tabindex="0"]'
+  )).filter(function(el){return el.getClientRects().length>0});
+}
+function renderVersions(focusId){
+  ["min","max"].forEach(function(field){
+    var root=$(field+"History"),list=state.anchorVersions[field];clear(root);
+    for(var i=list.length-1;i>=0;i--){
+      (function(v,index){
+        var latest=index===list.length-1;
+        var item=document.createElement("article");item.className="record";
+        add(item,"div","第 "+(index+1)+" 版 · "+v.score+" / 100","badge");
+        add(item,"time",formatDate(v.date));add(item,"p",v.text||"（空白事件）");
+        add(item,"small",latest?"目前版本 · 固定端點":v.manual?"手動評分 · 已固定":"自動評分");
+        if(!latest){
+          var row=document.createElement("div");row.className="rating-row";item.appendChild(row);
+          var input=document.createElement("input"),id="rating-"+field+"-"+index;
+          input.id=id;input.type="number";input.min="0";input.max="100";input.step="1";
+          input.value=v.score;
+          input.setAttribute("aria-label",field.toUpperCase()+" 第 "+(index+1)+" 版評分");
+          row.appendChild(input);
+          button(row,"儲存評分",function(){
+            var text=input.value.trim(),n=Number(text);
+            if(!/^\d{1,3}$/.test(text)||!scoreOK(n)){
+              notify("請輸入 0–100 的整數。",true);input.focus();return;
+            }
+            v.score=n;v.manual=true;renderVersions(id);
+            if(persist())notify("手動評分已保存，之後不自動加減。");
+          });
+          if(v.manual){
+            var actions=document.createElement("div");actions.className="actions";item.appendChild(actions);
+            button(actions,"恢復自動",function(){
+              v.manual=false;v.score=baseScore(field,list.length-1-index);
+              renderVersions(id);if(persist())notify("已依版本距離恢復自動評分。");
+            });
+          }
+        }
+        root.appendChild(item);
+      })(list[i],i);
+    }
+  });
+  if(focusId&&$(focusId))$(focusId).focus();
+}
+function renderChanges(){
+  var root=$("anchorHistory");clear(root);
+  if(!state.anchorChanges.length){add(root,"p","尚無文字修改紀錄。","subtle");return}
+  state.anchorChanges.forEach(function(c){
+    var el=document.createElement("article");el.className="record";
+    add(el,"time",formatDate(c.date));
+    add(el,"p",c.field.toUpperCase()+"\n修改前："+(c.before||"（空白）")+
+      "\n修改後："+(c.after||"（空白）"));
+    root.appendChild(el);
+  });
+}
+
+/* 歷史紀錄及重大事件編輯 */
+function eventEditor(parent,r){
+  var details=document.createElement("details");parent.appendChild(details);
+  add(details,"summary","編輯重大事件標記");
+  var box=document.createElement("div");box.className="editor";details.appendChild(box);
+  var label=document.createElement("label");label.className="check-label";
+  var check=document.createElement("input");check.type="checkbox";check.checked=r.majorEvent;
+  label.appendChild(check);label.appendChild(document.createTextNode("標記為重大事件"));box.appendChild(label);
+  var titleLabel=add(box,"label","事件名稱（標記時必填）");
+  var input=document.createElement("input");input.type="text";input.maxLength=200;
+  input.value=r.eventTitle;input.id="event-edit-"+uid();titleLabel.htmlFor=input.id;
+  box.appendChild(input);
+  var actions=document.createElement("div");actions.className="actions";box.appendChild(actions);
+  var toggle=button(parent,r.majorEvent?"修改／取消事件標記":"標記重大事件",function(){
+    details.open=true;check.focus();
+  });
+  button(actions,"儲存標記",function(){
+    var title=input.value.trim();
+    if(check.checked&&!title){notify("請填寫重大事件名稱。",true);input.focus();return}
+    r.majorEvent=check.checked;r.eventTitle=check.checked?title:"";
+    renderRecords();
+    if(persist())notify(r.majorEvent?"重大事件標記已保存。":"已取消重大事件標記。");
+    if(activeOverlay==="reviewOverlay")renderReview();
+  },"primary");
+  button(actions,"取消",function(){
+    check.checked=r.majorEvent;input.value=r.eventTitle;details.open=false;toggle.focus();
+  });
+}
+function renderRecords(){
+  var root=$("history");clear(root);
+  $("recordCount").textContent="共 "+state.records.length+" 筆，最新顯示在前。";
+  if(!state.records.length){add(root,"p","還沒有情緒紀錄。","subtle");return}
+  state.records.slice().sort(function(a,b){return Date.parse(b.date)-Date.parse(a.date)}).forEach(function(r){
+    var el=document.createElement("article");el.className="record";
+    add(el,"div",r.score+" / 100 · "+status(r.score)[0],"badge");
+    if(r.majorEvent)add(el,"p","★ "+r.eventTitle,"event-badge");
+    add(el,"time",formatDate(r.date));
+    add(el,"p","非常平靜："+(r.anchors.min||"未設定")+
+      "\n非常焦慮："+(r.anchors.max||"未設定"),"subtle");
+    add(el,"p","Note\n"+(r.note||"（未填寫）"));
+    eventEditor(el,r);
+    var more=document.createElement("details");more.className="more-menu";
+    add(more,"summary","更多操作");el.appendChild(more);
+
+    button(more,"刪除這筆紀錄",function(){
+      if(!window.confirm("要刪除這筆紀錄嗎？刪除後無法復原。"))return;
+      state.records=state.records.filter(function(x){return x.id!==r.id});
+      renderRecords();if(persist())notify("已刪除。");
+    },"danger");
+    root.appendChild(el);
+  });
+}
+function draft(){
+  state.draft={
+    note:$("note").value,
+    majorEvent:$("majorEvent").checked,eventTitle:$("eventTitle").value
+  };
+}
+function saveRecord(){
+  var major=$("majorEvent").checked,title=$("eventTitle").value.trim();
+  if(major&&!title){notify("請填寫重大事件名稱。",true);$("eventTitle").focus();return}
+  state.records.unshift({
+    id:uid(),date:new Date().toISOString(),score:state.score,
+    note:$("note").value.trim(),
+    anchors:{min:state.anchors.min,max:state.anchors.max},
+    majorEvent:major,eventTitle:major?title:""
+  });
+  state.draft={note:"",majorEvent:false,eventTitle:""};
+  renderRecords();var ok=persist();
+  $("note").value="";$("majorEvent").checked=false;
+  $("eventTitle").value="";$("eventTitleBox").hidden=true;
+  if(ok)notify("情緒紀錄"+(major?"與重大事件":"")+"已保存。");
+}
+function applyTemplate(){
+  var text=templates[$("template").value];
+  if(!text){notify("請先選擇模板。");return}
+  var old=$("note").value,next=old.trim()?old+"\n\n"+text:text;
+  if(next.length>10000){notify("Note 超過字數上限。",true);return}
+  $("note").value=next;draft();schedule();notify("模板已加入 Note 下方，可以接著寫。");$("note").focus();
+}
+
+/* 趨勢回顧 */
+function svgNode(tag,attrs,text){
+  var el=document.createElementNS("http://www.w3.org/2000/svg",tag);
+  Object.keys(attrs||{}).forEach(function(k){el.setAttribute(k,String(attrs[k]))});
+  if(typeof text!=="undefined")el.textContent=text;
+  $("trendChart").appendChild(el);return el;
+}
+function shortDate(t){
+  var d=new Date(t);
+  return (d.getMonth()+1)+"/"+d.getDate();
+}
+function showRecord(r){
+  var root=$("reviewDetailContent");clear(root);
+  add(root,"p",formatDate(r.date)+" · "+r.score+" / 100","detail-text");
+  if(r.majorEvent)add(root,"p","★ "+r.eventTitle,"detail-text event-badge");
+  add(root,"p","Note\n"+(r.note||"（未填寫）"),"detail-text");
+  add(root,"p","非常平靜："+(r.anchors.min||"未設定")+
+    "\n非常焦慮："+(r.anchors.max||"未設定"),"detail-text subtle");
+  $("reviewDetail").hidden=false;
+  $("reviewDetail").scrollIntoView({block:"nearest"});
+  $("closeDetail").focus();
+}
+function chart(records,start,end){
+  var svg=$("trendChart");clear(svg);
+  var left=46,right=616,top=20,bottom=214;
+  [0,25,50,75,100].forEach(function(n){
+    var y=bottom-(n/100)*(bottom-top);
+    svgNode("line",{x1:left,y1:y,x2:right,y2:y,stroke:"#35415a","stroke-width":1});
+    svgNode("text",{x:8,y:y+4,fill:"#b3bed2","font-size":12},String(n));
+  });
+  svgNode("text",{x:left,y:246,fill:"#b3bed2","font-size":12},shortDate(start));
+  svgNode("text",{x:right,y:246,fill:"#b3bed2","font-size":12,"text-anchor":"end"},shortDate(end));
+
+  if(!records.length){
+    svg.setAttribute("aria-label","目前時間範圍沒有情緒紀錄");
+    svgNode("text",{x:330,y:118,fill:"#b3bed2","font-size":16,"text-anchor":"middle"},"此範圍沒有紀錄");
+    return;
+  }
+  svg.setAttribute("aria-label","焦慮趨勢圖，共 "+records.length+" 筆；可使用下方紀錄清單查看內容。");
+  var span=Math.max(1,end-start);
+  var points=records.map(function(r){
+    return {
+      r:r,
+      x:left+(Date.parse(r.date)-start)/span*(right-left),
+      y:bottom-r.score/100*(bottom-top)
+    };
+  });
+  if(points.length>1){
+    svgNode("polyline",{
+      points:points.map(function(p){return p.x+","+p.y}).join(" "),
+      fill:"none",stroke:"#94d6b1","stroke-width":2
+    });
+  }
+  points.forEach(function(p){
+    var dot=svgNode("circle",{
+      cx:p.x,cy:p.y,r:p.r.majorEvent?7:5,
+      fill:p.r.majorEvent?"#f5d57b":"#94d6b1",
+      stroke:"#111827","stroke-width":1,
+      cursor:"pointer"
+    });
+    var title=document.createElementNS("http://www.w3.org/2000/svg","title");
+    title.textContent=formatDate(p.r.date)+" · "+p.r.score+" 分"+
+      (p.r.majorEvent?" · "+p.r.eventTitle:"");
+    dot.appendChild(title);
+    dot.addEventListener("click",function(){showRecord(p.r)});
+  });
+}
+function recordLink(parent,r){
+  button(parent,
+    (r.majorEvent?"★ "+r.eventTitle+" · ":"")+
+    formatDate(r.date)+" · "+r.score+" 分",
+    function(){showRecord(r)},"record-link"
+  );
+}
+function renderReview(){
+  var now=Date.now(),range=$("reviewRange").value,start,end;
+  var records=state.records.slice().sort(function(a,b){return Date.parse(a.date)-Date.parse(b.date)});
+  if(range==="all"){
+    if(records.length){
+      start=Date.parse(records[0].date);end=Date.parse(records[records.length-1].date);
+      if(start===end){start-=3600000;end+=3600000}
+    }else{start=now-30*86400000;end=now}
+    $("rangeDescription").textContent="全部已儲存紀錄；時間依裝置時區顯示。";
+  }else{
+    start=now-Number(range)*86400000;end=now;
+    records=records.filter(function(r){
+      var t=Date.parse(r.date);return t>=start&&t<=end;
+    });
+    $("rangeDescription").textContent=
+      "最近 "+range+" 天（往回 "+(Number(range)*24)+" 小時）："+
+      formatDate(new Date(start).toISOString())+" 至 "+formatDate(new Date(end).toISOString());
+  }
+  var count=records.length,sum=0,max=0,min=100;
+  records.forEach(function(r){sum+=r.score;max=Math.max(max,r.score);min=Math.min(min,r.score)});
+  $("statCount").textContent=count;
+  $("statMean").textContent=count?(sum/count).toFixed(1):"—";
+  $("statMax").textContent=count?max:"—";$("statMin").textContent=count?min:"—";
+  chart(records,start,end);
+  $("reviewDetail").hidden=true;
+  clear($("reviewDetailContent"));clear($("majorList"));clear($("reviewRecordList"));
+  var reverse=records.slice().reverse();
+  var events=reverse.filter(function(r){return r.majorEvent});
+  if(!events.length)add($("majorList"),"p","此範圍沒有標記的重大事件。","subtle");
+  events.forEach(function(r){recordLink($("majorList"),r)});
+  if(!reverse.length)add($("reviewRecordList"),"p","此範圍沒有紀錄。","subtle");
+  reverse.forEach(function(r){recordLink($("reviewRecordList"),r)});
+}
+
+/* CSV v2：仍支援 v1 */
+function quote(x){return '"'+String(x).replace(/"/g,'""')+'"'}
+function textCell(x){return "'"+String(x)}
+function buildCSV(){
+  var lines=[H3.join(",")];
+  state.records.slice().sort(function(a,b){return Date.parse(a.date)-Date.parse(b.date)}).forEach(function(r){
+    var cells=[
+      V3,textCell(r.id),textCell(new Date(r.date).toISOString()),r.score,
+      textCell(r.note),textCell(r.anchors.min),textCell(r.anchors.max),
+      r.majorEvent?1:0,textCell(r.majorEvent?r.eventTitle:"")
+    ];
+    lines.push(cells.map(function(c,i){return i===3||i===7?String(c):quote(c)}).join(","));
+  });
+  return lines.join("\r\n")+"\r\n";
+}
+function exportCSV(){
+  try{
+    var csv=buildCSV();$("csvText").value=csv;$("csvPanel").hidden=false;
+    try{
+      var api=window.URL||window.webkitURL;if(!api||!api.createObjectURL)throw Error("不支援下載網址");
+      var blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"});
+      var url=api.createObjectURL(blob),a=document.createElement("a");
+      a.href=url;a.download="Anxiety-RPG-records-"+Date.now()+".csv";
+      document.body.appendChild(a);a.click();
+      setTimeout(function(){if(a.parentNode)a.parentNode.removeChild(a);api.revokeObjectURL(url)},60000);
+      notify("已開始下載；若沒有下載，可以複製下方文字。");
+    }catch(e){notify("下載無法啟動，請複製 CSV 文字："+msg(e),true)}
+  }catch(e){notify("匯出失敗："+msg(e),true)}
+}
+function parseCSV(text){
+  text=String(text).replace(/^\uFEFF/,"");
+  if(text.indexOf("\u0000")!==-1)throw Error("不支援空字元");
+  var rows=[],row=[],cell="",inside=false,closed=false,started=false;
+  function pushCell(){
+    row.push(cell);cell="";closed=false;started=false;
+    if(row.length>10)throw Error("CSV 欄位過多");
+  }
+  function pushRow(){
+    pushCell();if(!(row.length===1&&row[0]===""))rows.push(row);
+    row=[];if(rows.length>20001)throw Error("超過 20,000 筆上限");
+  }
+  for(var i=0;i<text.length;i++){
+    var ch=text.charAt(i);
+    if(inside){
+      if(ch==='"'){
+        if(text.charAt(i+1)==='"'){cell+='"';i++}
+        else{inside=false;closed=true}
+      }else cell+=ch;
+      continue;
+    }
+    if(closed&&ch!==","&&ch!=="\r"&&ch!=="\n")throw Error("引號結束後出現非分隔字元");
+    if(ch==='"'){
+      if(started||cell!=="")throw Error("欄位中有不合法雙引號");
+      inside=true;started=true;
+    }else if(ch===",")pushCell();
+    else if(ch==="\r"||ch==="\n"){
+      pushRow();if(ch==="\r"&&text.charAt(i+1)==="\n")i++;
+    }else{cell+=ch;started=true}
+  }
+  if(inside)throw Error("有未關閉的雙引號");
+  if(row.length||started||closed||cell!=="")pushRow();
+  return rows;
+}
+function decode(x,row){
+  if(x.charAt(0)!=="'")throw Error("第 "+row+" 列缺少文字保護前綴");
+  return x.slice(1);
+}
+function readRecords(text){
+  var rows=parseCSV(text);
+  if(!rows.length)throw Error("CSV 沒有標題");
+  var headers=rows[0].length===8?H1:rows[0].length===10?H2:rows[0].length===9?H3:null;
+  if(!headers)throw Error("CSV 欄位數不符");
+  var legacy=headers===H1,v3=headers===H3;
+  var version=legacy?V1:v3?V3:V2;
+  headers.forEach(function(h,i){if(rows[0][i]!==h)throw Error("CSV 標題或順序不符")});
+  var ni=v3?4:5,mi=v3?5:6,xi=v3?6:7,majI=v3?7:8,titI=v3?8:9;
+  var records=[];
+  for(var i=1;i<rows.length;i++){
+    var c=rows[i],n=i+1;
+    if(c.length!==headers.length||c[0]!==version)
+      throw Error("第 "+n+" 列格式或版本不符");
+    var id=decode(c[1],n),d=decode(c[2],n);
+    var note=decode(c[ni],n),min=decode(c[mi],n),max=decode(c[xi],n);
+    if(!id||id.length>200)throw Error("第 "+n+" 列 ID 無效");
+    if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(d)||
+       !dateOK(d)||new Date(d).toISOString()!==d)throw Error("第 "+n+" 列日期無效");
+    if(!/^\d{1,3}$/.test(c[3])||!scoreOK(Number(c[3])))
+      throw Error("第 "+n+" 列分數無效");
+    if(note.length>10000||min.length>200||max.length>200)
+      throw Error("第 "+n+" 列文字過長");
+    var major=false,title="";
+    if(!legacy){
+      if(c[majI]!=="0"&&c[majI]!=="1")throw Error("第 "+n+" 列 major_event 必須為 0 或 1");
+      major=c[majI]==="1";title=decode(c[titI],n);
+      if(title.length>200||(major&&!title.trim())||(!major&&title!==""))
+        throw Error("第 "+n+" 列事件名稱無效");
+    }
+    records.push({
+      id:id,date:d,score:Number(c[3]),note:note,
+      anchors:{min:min,max:max},majorEvent:major,eventTitle:title,
+      _legacy:legacy
+    });
+  }
+  return records;
+}
+function sameCore(a,b){
+  return a.id===b.id&&Date.parse(a.date)===Date.parse(b.date)&&a.score===b.score&&
+    a.note===b.note&&
+    a.anchors.min===b.anchors.min&&a.anchors.max===b.anchors.max;
+}
+function sameFull(a,b){
+  return sameCore(a,b)&&a.majorEvent===b.majorEvent&&a.eventTitle===b.eventTitle;
+}
+function plan(incoming){
+  var index=Object.create(null),added=[],skip=0;
+  state.records.forEach(function(r){
+    if(index[r.id]&&!sameFull(index[r.id],r))throw Error("現有紀錄 ID 衝突");
+    index[r.id]=r;
+  });
+  incoming.forEach(function(r){
+    if(index[r.id]){
+      // 舊 CSV 沒有事件欄位，保留現有標記。
+      if(!(r._legacy?sameCore(index[r.id],r):sameFull(index[r.id],r)))
+        throw Error("相同 ID 但內容不同："+r.id+"；已停止，不覆蓋");
+      skip++;
+    }else{
+      var clean={
+        id:r.id,date:r.date,score:r.score,note:r.note,
+        anchors:{min:r.anchors.min,max:r.anchors.max},
+        majorEvent:r.majorEvent,eventTitle:r.eventTitle
+      };
+      index[r.id]=clean;added.push(clean);
+    }
+  });
+  return {added:added,skip:skip};
+}
+function resetImport(){
+  readToken++;pending=null;$("importFile").value="";
+  $("confirmImport").disabled=true;$("importSummary").textContent="尚未選擇檔案。";
+}
+function closeImport(){resetImport();$("importPanel").hidden=true;$("openImport").focus()}
+function readFile(){
+  pending=null;$("confirmImport").disabled=true;
+  var token=++readToken,file=$("importFile").files[0];
+  if(!file){$("importSummary").textContent="尚未選擇檔案。";return}
+  if(file.size>5*1024*1024){$("importSummary").textContent="超過 5 MB，未匯入。";return}
+  $("importSummary").textContent="正在檢查……";
+  try{
+    var reader=new FileReader();
+    reader.onload=function(){
+      if(token!==readToken)return;
+      try{
+        var incoming=readRecords(reader.result),p=plan(incoming);
+        pending=incoming;
+        var major=p.added.filter(function(r){return r.majorEvent}).length;
+        $("importSummary").textContent=
+          "檔案："+file.name+"\n紀錄："+incoming.length+" 筆"+
+          "\n預計新增："+p.added.length+" 筆（重大事件 "+major+" 筆）"+
+          "\n重複略過："+p.skip+" 筆"+
+          (incoming.length&&incoming[0]._legacy?"\n舊格式：新增紀錄預設未標記重大事件。":"")+
+          (p.added.length?"\n確認前不會更動資料。":"\n沒有需要新增的紀錄。");
+        $("confirmImport").disabled=!p.added.length;
+      }catch(e){pending=null;$("importSummary").textContent="未匯入："+msg(e);notify(msg(e),true)}
+    };
+    reader.onerror=function(){
+      if(token===readToken)$("importSummary").textContent="讀取失敗，未匯入。";
+    };
+    reader.readAsText(file,"UTF-8");
+  }catch(e){$("importSummary").textContent="讀檔失敗："+msg(e)}
+}
+function importNow(){
+  if(!pending)return;
+  try{
+    var p=plan(pending);
+    if(!p.added.length){$("confirmImport").disabled=true;notify("所有紀錄已存在。");return}
+    state.records=state.records.concat(p.added).sort(function(a,b){return Date.parse(b.date)-Date.parse(a.date)});
+    draft();renderRecords();var ok=persist();closeImport();
+    if(ok)notify("匯入完成：新增 "+p.added.length+" 筆，略過 "+p.skip+" 筆。");
+  }catch(e){$("confirmImport").disabled=true;notify("匯入停止："+msg(e),true)}
+}
+
+/* 事件與初始化 */
+function bind(){
+  function scoreChanged(){
+    var n=Number($("anxiety").value);
+    if(scoreOK(n)){state.score=n;meter();schedule()}
+  }
+  $("anxiety").addEventListener("input",scoreChanged);
+  $("anxiety").addEventListener("change",scoreChanged);
+  $("editMin").addEventListener("click",function(){openAnchor("min")});
+  $("editMax").addEventListener("click",function(){openAnchor("max")});
+  $("saveAnchor").addEventListener("click",saveAnchor);
+  $("cancelAnchor").addEventListener("click",closeAnchor);
+  $("anchorInput").addEventListener("keydown",function(e){
+    if(e.isComposing||e.keyCode===229)return;
+    if(e.key==="Enter"||e.keyCode===13){e.preventDefault();saveAnchor()}
+    if(e.key==="Escape"||e.keyCode===27){e.preventDefault();closeAnchor()}
+  });
+  $("openRating").addEventListener("click",function(){
+    $("ratingMessage").hidden=true;renderVersions();openModal("ratingOverlay");
+  });
+  $("openReview").addEventListener("click",function(){
+    $("reviewMessage").hidden=true;renderReview();openModal("reviewOverlay");
+  });
+  $("closeRating").addEventListener("click",closeModal);
+  $("closeReview").addEventListener("click",closeModal);
+  ["ratingOverlay","reviewOverlay"].forEach(function(id){
+    $(id).addEventListener("click",function(e){if(e.target===$(id))closeModal()});
+  });
+  document.addEventListener("keydown",function(e){
+    if(!activeOverlay||e.isComposing||e.keyCode===229)return;
+    if(e.key==="Escape"||e.keyCode===27){e.preventDefault();closeModal();return}
+    if(e.key==="Tab"||e.keyCode===9){
+      var list=focusables(),active=document.activeElement;
+      if(!list.length){e.preventDefault();$(activeOverlay).querySelector(".modal").focus();return}
+      var first=list[0],last=list[list.length-1],inside=list.indexOf(active)!==-1;
+      if(e.shiftKey&&(active===first||!inside)){e.preventDefault();last.focus()}
+      else if(!e.shiftKey&&(active===last||!inside)){e.preventDefault();first.focus()}
+    }
+  });
+  document.addEventListener("focusin",function(e){
+    if(activeOverlay&&!$(activeOverlay).contains(e.target))
+      $(activeOverlay).querySelector(".modal-header button").focus();
+  });
+  $("reviewRange").addEventListener("change",renderReview);
+  $("closeDetail").addEventListener("click",function(){
+    $("reviewDetail").hidden=true;$("reviewRange").focus();
+  });
+  ["note","eventTitle"].forEach(function(id){
+    $(id).addEventListener("input",function(){draft();schedule()});
+  });
+  $("majorEvent").addEventListener("change",function(){
+    $("eventTitleBox").hidden=!this.checked;draft();schedule();
+    if(this.checked)$("eventTitle").focus();
+  });
+  $("saveRecord").addEventListener("click",saveRecord);
+  $("applyTemplate").addEventListener("click",applyTemplate);
+  $("exportCSV").addEventListener("click",exportCSV);
+  $("selectCSV").addEventListener("click",function(){
+    var t=$("csvText");t.focus();t.select();t.setSelectionRange(0,t.value.length);
+    notify("已全選，請使用系統的複製功能。");
+  });
+  $("closeCSV").addEventListener("click",function(){
+    $("csvPanel").hidden=true;$("csvText").value="";$("exportCSV").focus();
+  });
+  $("openImport").addEventListener("click",function(){
+    resetImport();$("importPanel").hidden=false;$("importFile").focus();
+  });
+  $("cancelImport").addEventListener("click",closeImport);
+  $("importFile").addEventListener("change",readFile);
+  $("confirmImport").addEventListener("click",importNow);
+  document.addEventListener("visibilitychange",function(){
+    if(document.visibilityState==="hidden"){draft();persist()}
+  });
+  window.addEventListener("pagehide",function(){draft();persist()});
+}
+window.addEventListener("error",function(e){
+  console.error(e.message||e);notify("這一步剛剛沒有完成，你的資料還在，可以再試一次。",true);
+});
+try{
+  state=load();bind();
+  $("note").value=state.draft.note;
+  $("majorEvent").checked=state.draft.majorEvent;
+  $("eventTitle").value=state.draft.eventTitle;
+  $("eventTitleBox").hidden=!state.draft.majorEvent;
+  $("momentPanel").open=!!(state.draft.note||state.draft.majorEvent);
+  meter();anchorDisplay();renderChanges();renderRecords();persist();
+}catch(e){
+  console.error(e);$("storageStatus").textContent="這次沒有完整準備好，你的資料還在，重新整理後可再試一次。";
+  notify("剛剛有一步沒有完成，你的資料還在，可以重新整理後再試。",true);
+}
+}());
+</script>
+</body>
+</html>
